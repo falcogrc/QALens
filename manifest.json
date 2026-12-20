@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "LogLens",
+  "version": "1.0.0",
+  "description": "Подсветка уровней логирования на веб-страницах.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "log-highlighter@local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*", "file:///*"],
+      "all_frames": true,
+      "css": ["styles.css"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}

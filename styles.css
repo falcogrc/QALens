@@ -1,0 +1,17 @@
+::highlight(log-highlighter-fatal)   { color: #8615a7; }
+::highlight(log-highlighter-error)   { color: #c41d32; }
+::highlight(log-highlighter-warn)    { color: #a44c00; }
+::highlight(log-highlighter-info)    { color: #00745e; }
+::highlight(log-highlighter-debug)   { color: #0063b1; }
+::highlight(log-highlighter-trace)   { color: #626875; }
+::highlight(log-highlighter-success) { color: #14773a; }
+
+@media (prefers-color-scheme: dark) {
+  ::highlight(log-highlighter-fatal)   { color: #df94ff; }
+  ::highlight(log-highlighter-error)   { color: #ff707c; }
+  ::highlight(log-highlighter-warn)    { color: #ffb347; }
+  ::highlight(log-highlighter-info)    { color: #62ddc0; }
+  ::highlight(log-highlighter-debug)   { color: #80caff; }
+  ::highlight(log-highlighter-trace)   { color: #acb4c4; }
+  ::highlight(log-highlighter-success) { color: #72e56d; }
+}
