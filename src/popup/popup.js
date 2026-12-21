@@ -23,10 +23,10 @@ $("prev").onclick = () => show(-1);
 $("next").onclick = () => show(1);
 $("options").onclick = () => browser.runtime.openOptionsPage();
 $("tools").onclick = () => browser.windows.create({
-  type:"popup", width:760, height:640, url:browser.runtime.getURL("viewer.html")
+  type:"popup", width:760, height:640, url:browser.runtime.getURL("src/tools/viewer.html")
 });
 $("data").onclick = () => browser.windows.create({
-  type:"popup", width:760, height:720, url:browser.runtime.getURL("data.html")
+  type:"popup", width:760, height:720, url:browser.runtime.getURL("src/test-data/data.html")
 });
 $("enabled").onchange = async () => {
   await browser.storage.local.set({enabled:$("enabled").checked});

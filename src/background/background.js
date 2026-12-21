@@ -13,7 +13,7 @@ browser.menus.onClicked.addListener(async info => {
   try {
     await browser.windows.create({
       type:"popup", width:760, height:640,
-      url:browser.runtime.getURL("viewer.html") + "#" + token
+      url:browser.runtime.getURL("src/tools/viewer.html") + "#" + token
     });
   } catch (error) {
     selections.delete(token);
@@ -22,7 +22,7 @@ browser.menus.onClicked.addListener(async info => {
 });
 browser.runtime.onMessage.addListener((message, sender) => {
   if (message.type !== "selection" ||
-      sender.url !== browser.runtime.getURL("viewer.html") + "#" + message.token) return;
+      sender.url !== browser.runtime.getURL("src/tools/viewer.html") + "#" + message.token) return;
   const item = selections.get(message.token);
   selections.delete(message.token);
   return Promise.resolve(item);

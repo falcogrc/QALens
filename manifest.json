@@ -13,7 +13,7 @@
   "description": "Подсветка логов, HTTP, SQL и результатов тестов, навигация по ошибкам и локальные декодеры.",
   "permissions": ["storage", "menus"],
   "action": {
-    "default_popup": "popup.html",
+    "default_popup": "src/popup/popup.html",
     "default_title": "QALens",
     "default_icon": {
       "16": "icons/16.png",
@@ -21,8 +21,8 @@
       "64": "icons/64.png"
     }
   },
-  "options_ui": { "page": "options.html", "open_in_tab": true },
-  "background": { "scripts": ["background.js"] },
+  "options_ui": { "page": "src/settings/options.html", "open_in_tab": true },
+  "background": { "scripts": ["src/background/background.js"] },
   "browser_specific_settings": {
     "gecko": {
       "id": "log-highlighter@local",
@@ -34,8 +34,8 @@
     {
       "matches": ["http://*/*", "https://*/*", "file:///*"],
       "all_frames": true,
-      "css": ["styles.css"],
-      "js": ["rules.js", "content.js"],
+      "css": ["src/highlighter/styles.css"],
+      "js": ["src/highlighter/rules.js", "src/highlighter/content.js"],
       "run_at": "document_end"
     }
   ]
