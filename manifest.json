@@ -1,8 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "LogLens",
-  "version": "1.0.0",
-  "description": "Подсветка уровней логирования на веб-страницах.",
+  "name": "QALens",
+  "version": "1.7.0",
+  "description": "Подсветка логов, HTTP, SQL и результатов тестов, навигация по ошибкам и локальные декодеры.",
+  "permissions": ["storage", "menus"],
+  "action": { "default_popup": "popup.html", "default_title": "QALens" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "background": { "scripts": ["background.js"] },
   "browser_specific_settings": {
     "gecko": {
       "id": "log-highlighter@local",
@@ -15,7 +19,7 @@
       "matches": ["http://*/*", "https://*/*", "file:///*"],
       "all_frames": true,
       "css": ["styles.css"],
-      "js": ["content.js"],
+      "js": ["rules.js", "content.js"],
       "run_at": "document_end"
     }
   ]

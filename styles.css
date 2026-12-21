@@ -1,3 +1,22 @@
+::highlight(log-highlighter-current) { text-decoration: underline double; }
+::highlight(log-highlighter-sql) { color: #6941b5; }
+::highlight(log-highlighter-id0) { color: #a93262; }
+::highlight(log-highlighter-id1) { color: #006f85; }
+::highlight(log-highlighter-id2) { color: #805500; }
+::highlight(log-highlighter-id3) { color: #7038ba; }
+::highlight(log-highlighter-id4) { color: #197138; }
+::highlight(log-highlighter-id5) { color: #a93c16; }
+::highlight(log-highlighter-id6) { color: #2755ae; }
+::highlight(log-highlighter-id7) { color: #9c2c9c; }
+::highlight(log-highlighter-id8) { color: #007764; }
+::highlight(log-highlighter-id9) { color: #ae2253; }
+::highlight(log-highlighter-id10) { color: #506b00; }
+::highlight(log-highlighter-id11) { color: #315597; }
+::highlight(log-highlighter-id12) { color: #92368a; }
+::highlight(log-highlighter-id13) { color: #87531f; }
+::highlight(log-highlighter-id14) { color: #007297; }
+::highlight(log-highlighter-id15) { color: #5641af; }
+
 ::highlight(log-highlighter-fatal)   { color: #8615a7; }
 ::highlight(log-highlighter-error)   { color: #c41d32; }
 ::highlight(log-highlighter-warn)    { color: #a44c00; }
@@ -7,6 +26,23 @@
 ::highlight(log-highlighter-success) { color: #14773a; }
 
 @media (prefers-color-scheme: dark) {
+  ::highlight(log-highlighter-sql) { color: #b6a2ff; }
+  ::highlight(log-highlighter-id0) { color: #ff91bf; }
+  ::highlight(log-highlighter-id1) { color: #74ddff; }
+  ::highlight(log-highlighter-id2) { color: #ffd475; }
+  ::highlight(log-highlighter-id3) { color: #cb9cff; }
+  ::highlight(log-highlighter-id4) { color: #7ade94; }
+  ::highlight(log-highlighter-id5) { color: #ff9970; }
+  ::highlight(log-highlighter-id6) { color: #87afff; }
+  ::highlight(log-highlighter-id7) { color: #ef9aff; }
+  ::highlight(log-highlighter-id8) { color: #78ebce; }
+  ::highlight(log-highlighter-id9) { color: #ff839b; }
+  ::highlight(log-highlighter-id10) { color: #c1e067; }
+  ::highlight(log-highlighter-id11) { color: #9bbdff; }
+  ::highlight(log-highlighter-id12) { color: #ffa8e7; }
+  ::highlight(log-highlighter-id13) { color: #ffbb84; }
+  ::highlight(log-highlighter-id14) { color: #68d0f2; }
+  ::highlight(log-highlighter-id15) { color: #ac9fff; }
   ::highlight(log-highlighter-fatal)   { color: #df94ff; }
   ::highlight(log-highlighter-error)   { color: #ff707c; }
   ::highlight(log-highlighter-warn)    { color: #ffb347; }

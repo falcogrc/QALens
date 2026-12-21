@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>QALens</title>
+<link rel="stylesheet" href="ui.css">
+<body class="popup">
+<header><h1>QALens</h1><label title="Общий переключатель для всех разрешённых сайтов"><input id="enabled" type="checkbox">Подсветка</label></header>
+<p id="host"></p>
+<div id="counts"></div>
+<section>
+  <h2 id="errors">Ошибки</h2>
+  <div class="row"><button id="prev" disabled>↑ Назад</button><button id="next" disabled>↓ Вперёд</button></div>
+  <small>Alt + ↑ / ↓ · ERROR, FATAL, исключения, HTTP 5xx и проваленные тесты</small>
+</section>
+<nav class="popup-actions">
+  <button id="tools">Инструменты</button>
+  <button id="data">Генерация и валидация данных</button>
+  <button id="options" class="primary">Настройки</button>
+</nav>
+<script src="popup.js"></script>
+</body></html>

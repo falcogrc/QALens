@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>QALens</title>
+<link rel="stylesheet" href="ui.css">
+<body class="viewer">
+<header><h1>QALens</h1><small id="hint"></small></header>
+<div id="tools" role="group" aria-label="Инструмент">
+  <button data-tool="json">JSON</button>
+  <button data-tool="jwt">JWT</button>
+  <button data-tool="base64">Base64</button>
+  <button data-tool="url">URL</button>
+  <button data-tool="time">Timestamp</button>
+</div>
+<header>
+  <label for="source">Исходный текст</label>
+  <div class="row"><button id="paste">Вставить</button><button id="clear" aria-label="Очистить" title="Очистить">×</button></div>
+</header>
+<textarea id="source" rows="4" spellcheck="false" autocomplete="off" placeholder="Вставьте или исправьте выделенный текст"></textarea>
+<div id="modes" role="group" aria-label="Преобразование">
+  <button data-mode="json" title="Добавить отступы">Format</button>
+  <button data-mode="minify" title="Убрать пробелы вне строк">Minify</button>
+  <button data-mode="stringify" title="Экранировать компактный JSON как строку">Stringify</button>
+  <button data-mode="escaped" title="Снять экранирование JSON">Unescape</button>
+  <button data-mode="encode">Encode</button>
+  <button data-mode="decode">Decode</button>
+</div>
+<div id="encoding" hidden>
+  <label>Кодировка
+    <select id="charset">
+      <option value="auto">Авто</option>
+      <option value="utf-8">UTF-8</option>
+      <option value="windows-1251">Windows-1251</option>
+    </select>
+  </label>
+  <label id="variant"><input type="checkbox" id="urlSafe">Base64URL</label>
+</div>
+<section>
+  <header><h2>Результат</h2>
+    <div class="row"><button id="reuse" disabled>↑ Во ввод</button><button class="primary" id="copy" disabled>Копировать</button></div>
+  </header>
+  <p id="note" role="status"></p>
+  <pre tabindex="0" dir="auto"></pre>
+</section>
+<script src="decode.js"></script>
+<script src="viewer.js"></script>
+</body></html>

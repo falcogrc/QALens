@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Настройки QALens</title>
+<link rel="stylesheet" href="ui.css">
+<body>
+<h1>QALens</h1>
+<form>
+  <section><h2>Что подсвечивать</h2><div class="grid" id="groups"></div></section>
+  <section>
+    <h2>Время выполнения</h2>
+    <div class="grid">
+      <label>Оранжевый от <input type="number" id="warn" min="0" required> мс</label>
+      <label>Красный от <input type="number" id="slow" min="1" required> мс</label>
+    </div>
+  </section>
+  <section>
+    <h2>Сайты</h2>
+    <p>Домены без https:// через запятую, включая поддомены. Для локальных файлов — file:. Исключения имеют приоритет.</p>
+    <div class="grid">
+      <label>Только <textarea id="allow" placeholder="Все сайты"></textarea></label>
+      <label>Кроме <textarea id="deny" placeholder="example.org"></textarea></label>
+    </div>
+  </section>
+  <section>
+    <h2>Свои правила</h2>
+    <p>Поиск без учёта регистра. Regex — регулярное выражение JavaScript без разделителей. Используйте простые выражения: сложные могут замедлить страницу.</p>
+    <div id="custom"></div>
+    <button id="add" type="button">+ Добавить правило</button>
+  </section>
+  <section class="row"><button class="primary">Сохранить</button><output></output></section>
+</form>
+<template>
+  <div class="row">
+    <input type="text" aria-label="Шаблон" placeholder="Например, billing-service" required maxlength="250">
+    <label><input type="checkbox">Regex</label>
+    <input type="color" aria-label="Цвет">
+    <button type="button" aria-label="Удалить правило">×</button>
+  </div>
+</template>
+<script src="rules.js"></script>
+<script src="options.js"></script>
+</body></html>

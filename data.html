@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>QALens · Генерация и валидация данных</title>
+<link rel="stylesheet" href="ui.css">
+<body class="viewer data">
+<header>
+  <h1>Генерация и валидация данных</h1>
+  <label>Алгоритм <select id="algorithm"><option value="luhn">Luhn</option></select></label>
+</header>
+<div id="tools" role="group" aria-label="Режим">
+  <button id="generate" aria-pressed="true">Генерация</button>
+  <button id="validate" aria-pressed="false">Валидация</button>
+</div>
+<p>Используйте тестовые данные. Luhn проверяет только контрольную сумму. Существование карты и возможность платежа он не подтверждает.</p>
+<form id="generator" autocomplete="off">
+  <div class="fields">
+    <label>Тестовый BIN<input id="bin" type="text" inputmode="numeric" placeholder="6 или 8 цифр" value="424242" required></label>
+    <label>Длина номера<input id="length" type="number" value="16" min="12" max="19" required></label>
+    <label>Количество<input id="quantity" type="number" value="10" min="1" required></label>
+  </div>
+  <p id="capacity"></p>
+  <button class="primary">Сгенерировать</button>
+</form>
+<form id="validator" autocomplete="off" hidden>
+  <label for="numbers">Номера для проверки</label>
+  <textarea id="numbers" spellcheck="false" rows="5" placeholder="По одному номеру в строке. Можно через запятую или точку с запятой." required></textarea>
+  <p>Пробелы и дефисы внутри номера игнорируются.</p>
+  <button class="primary">Проверить</button>
+  <button type="reset">Очистить</button>
+</form>
+<section>
+  <header>
+    <h2>Результат</h2>
+    <div class="row">
+      <button id="copy" disabled>Копировать</button>
+      <button id="save" disabled>Скачать TXT</button>
+    </div>
+  </header>
+  <p id="summary" role="status"></p>
+  <div id="parts" class="row" hidden>
+    <button id="previous" aria-label="Предыдущая часть">←</button>
+    <label>Часть <input id="part" type="number" min="1" value="1"></label>
+    <span id="total"></span>
+    <button id="next" aria-label="Следующая часть">→</button>
+  </div>
+  <p id="preview"></p>
+  <pre id="result" tabindex="0"></pre>
+</section>
+<script src="luhn.js"></script>
+<script src="data.js"></script>
+</body></html>
