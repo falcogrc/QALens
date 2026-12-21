@@ -1,0 +1,24 @@
+#jsonBar:not([hidden]) {
+  display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  position:sticky; top:0; z-index:1; padding:6px 0;
+  background:light-dark(#fff,#191e24); font-size:14px;
+}
+#jsonQuery { flex:1 1 190px; }
+#jsonCount { font-variant-numeric:tabular-nums; }
+#jsonBar button { padding:5px 9px; }
+#single section header .row { flex-wrap:wrap; }
+pre.json-formatted {
+  position:relative; margin-top:4px; padding-left:26px;
+  background:linear-gradient(to right,transparent 21px,var(--line) 21px 22px,transparent 22px);
+}
+.json-toggle {
+  position:absolute; left:0; width:20px; height:1lh;
+  font:inherit; padding:0; border:0;
+  color:var(--muted); background:transparent;
+}
+.json-toggle::before { content:"▾"; }
+.json-toggle[aria-expanded=false]::before { content:"▸"; }
+.json-toggle:hover { color:var(--accent); background:var(--line); }
+.json-branch[hidden] + .json-ellipsis::before { content:" … "; color:var(--muted); }
+::highlight(json-hits) { background:#ffdf75; color:#241d00; }
+::highlight(json-current) { background:#ff9038; color:#231202; }

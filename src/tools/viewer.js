@@ -24,6 +24,7 @@ function choose(next, mode, remember = true) {
 }
 
 function renderJSON(json, mode) {
+  if (tool === "json" && mode === "json") return jsonView.show(json);
   const fragment = document.createDocumentFragment();
   const large = json.length > 100000;
   const chunks = [];
@@ -40,6 +41,7 @@ function renderJSON(json, mode) {
 
 function render() {
   clearTimeout(timer);
+  jsonView.reset();
   for (const button of $("tools").children)
     button.setAttribute("aria-pressed", String(tool === button.dataset.tool));
   $("single").hidden = tool === "diff";
@@ -120,6 +122,7 @@ $("copy").onclick = async () => {
     await navigator.clipboard.writeText(pre.textContent);
     $("copy").textContent = "Скопировано";
   } catch {
+    jsonView.expandAll();
     window.getSelection().selectAllChildren(pre);
     note.textContent = "Текст выделен. Нажмите Ctrl+C для копирования.";
   }

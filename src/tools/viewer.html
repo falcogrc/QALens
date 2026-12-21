@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" class="tool-viewer">
 <meta charset="utf-8">
 <title>QALens</title>
 <link rel="stylesheet" href="../shared/ui.css">
 <link rel="stylesheet" href="diff.css">
+<link rel="stylesheet" href="json-view.css">
 <body class="viewer">
 <header><h1>QALens</h1><small id="hint"></small></header>
 <div id="tools" role="group" aria-label="Инструмент">
@@ -40,9 +41,19 @@
 </div>
 <section>
   <header><h2>Результат</h2>
-    <div class="row"><button id="reuse" disabled>↑ Во ввод</button><button class="primary" id="copy" disabled>Копировать</button></div>
+    <div class="row">
+      <button id="jsonExpand" hidden>Развернуть всё</button>
+      <button id="reuse" disabled>↑ Во ввод</button><button class="primary" id="copy" disabled>Копировать</button>
+    </div>
   </header>
   <p id="note" role="status"></p>
+  <div id="jsonBar" hidden>
+    <input id="jsonQuery" type="search" autocomplete="off" spellcheck="false"
+      aria-label="Поиск по JSON" placeholder="Поиск по ключам и значениям">
+    <output id="jsonCount" for="jsonQuery"></output>
+    <button id="jsonPrev" title="Назад (Shift + Enter)" disabled>↑</button>
+    <button id="jsonNext" title="Вперёд (Enter)" disabled>↓</button>
+  </div>
   <pre tabindex="0" dir="auto"></pre>
 </section>
 </main>
@@ -95,5 +106,6 @@
 <script src="decode.js"></script>
 <script src="diff.js"></script>
 <script src="diff-view.js"></script>
+<script src="json-view.js"></script>
 <script src="viewer.js"></script>
 </body></html>

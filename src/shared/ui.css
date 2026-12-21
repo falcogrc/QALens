@@ -35,6 +35,16 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 monospace; 
 .key { color: light-dark(#154fb0,#83c5ff); }
 .string { color: var(--accent); }
 .value { color: light-dark(#a33b17,#ffae73); }
+.tool-viewer { scrollbar-gutter: stable; }
+.tool-viewer body.viewer {
+  box-sizing: border-box;
+  max-width: none;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 14px clamp(12px, 2.4vw, 32px);
+}
+.tool-viewer body > :is(header, #tools, #single) { flex: none; }
 .viewer header, #modes, .viewer #tools, #encoding:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; }
 .viewer h2 { margin: 0; }
 .viewer [hidden] { display: none; }
@@ -46,6 +56,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 monospace; 
 #modes:has(button:not([hidden])) { margin-bottom: 8px; }
 #source {
   box-sizing: border-box; display: block; width: 100%; resize: vertical;
+  height: clamp(86px, 18dvh, 320px);
   min-height: 72px; padding: 10px; margin: 6px 0 12px; font: 14px/1.5 monospace;
 }
 #modes button { flex: 1 1 auto; padding-inline: 5px; }

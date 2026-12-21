@@ -8,6 +8,9 @@ const openDiff = (() => {
   const copy = el("copyDiff");
   const labels = {added:"Добавлено", removed:"Удалено", changed:"Изменено"};
   const height = 23;
+  const markers = el("markers");
+  const track = document.createElement("div");
+  markers.append(track);
   const expanded = new Set();
   let lines = [], changes = [], visible = [], selected = -1;
   let timer, first = -1, initialized = false;
@@ -64,10 +67,22 @@ const openDiff = (() => {
   // Keep the DOM bounded even when thousands of lines differ.
   function paint(top, force = false) {
     const start = Math.max(0, Math.floor(top / height) - 12);
+    track.style.transform = `translateY(${-top}px)`;
     if (first === start && !force) return;
     first = start;
-    const count = Math.ceil(views[0].clientHeight / height) + 32;
+    const viewport = views[0].clientHeight;
+    markers.style.top = views[0].offsetTop + "px";
+    markers.style.height = viewport + "px";
+    const count = Math.ceil(viewport / height) + 32;
     const slice = visible.slice(first, first + count);
+    track.replaceChildren();
+    slice.forEach(({change},i) => {
+      if (!change || change.position !== first + i) return;
+      const tick = node("span",change.kind);
+      tick.style.top = (first + i + .5) * height + "px";
+      tick.onclick = () => go(change.index);
+      track.append(tick);
+    });
     views.forEach((view,side) => {
       const content = node("div","lines");
       content.style.paddingTop = first * height + "px";
@@ -113,18 +128,6 @@ const openDiff = (() => {
         } else visible.push(lines[j]);
       }
     }
-    const markers = el("markers");
-    markers.replaceChildren();
-    const occupied = new Set();
-    for (const change of changes) {
-      const band = Math.floor(change.position * 500 / visible.length);
-      if (occupied.has(band)) continue;
-      occupied.add(band);
-      const tick = node("span",change.kind);
-      tick.style.top = band / 5 + "%";
-      tick.onclick = () => go(change.index);
-      markers.append(tick);
-    }
   }
 
   function go(index) {
@@ -159,7 +162,7 @@ const openDiff = (() => {
       fields[i].hidden = false;
       panes[i].querySelector(".edit").hidden = true;
     }
-    el("markers").replaceChildren();
+    track.replaceChildren();
     el("diffStatus").textContent = "Вставьте два JSON";
     info.textContent = "";
     info.className = "";

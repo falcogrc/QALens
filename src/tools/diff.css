@@ -1,11 +1,3 @@
-.viewer:has(#diff:not([hidden])) {
-  max-width: none;
-  box-sizing: border-box;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: 14px 18px;
-}
 #diff {
   --added: light-dark(#087442,#71e6a3);
   --removed: light-dark(#bd293e,#ff90a2);
@@ -71,8 +63,11 @@
   display:block; height:23px; width:100%; text-align:left; padding:0 10px;
   border-radius:0; border:0; background:var(--surface); color:var(--muted);
 }
-#markers { position:absolute; top:47px; bottom:12px; width:6px; left:calc(50% - 3px); }
-#markers span { position:absolute; width:100%; height:4px; background:var(--tone); cursor:pointer; }
+#markers { position:absolute; overflow:hidden; width:6px; left:calc(50% - 3px); }
+#markers span {
+  position:absolute; width:100%; height:6px; transform:translateY(-50%);
+  border-radius:50%; background:var(--tone); cursor:pointer;
+}
 #diffInfo { margin:0; min-height:20px; max-height:60px; overflow:auto; font:13px/20px monospace; }
 #diffOptions:not([hidden]) { background:var(--surface); padding:10px; gap:10px 20px; }
 #diffOptions label { font-weight:400; }
@@ -82,5 +77,4 @@
   #diff .pane button { font-size:12px; padding:3px; }
   #diff .pane .row { gap:3px; }
   #diff .gutter { width:4ch; }
-  #markers { top:70px; }
 }
