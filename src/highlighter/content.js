@@ -7,7 +7,7 @@
   const counts = {};
   const customCSS = new CSSStyleSheet();
   let rules, enabled, scheduled = false, current;
-  let anchor, badge, badgeText, badgeTimer, restoreTimer;
+  let anchor, badge, badgeText, badgeTimer, restoreTimer, markerTimer;
 
   function highlightFor(color) {
     if (!highlights.has(color)) {
@@ -95,9 +95,15 @@
     }
   });
 
+  function hideMarker() {
+    clearTimeout(markerTimer);
+    markerTimer = null;
+    highlights.get("current")?.clear();
+  }
+
   function clearCurrent() {
     current = anchor = null;
-    highlights.get("current")?.clear();
+    hideMarker();
     clearTimeout(badgeTimer);
     clearTimeout(restoreTimer);
     badge?.remove();
@@ -134,6 +140,8 @@
     clearTimeout(restoreTimer);
     restoreTimer = null;
     current = range;
+    // A redraw can restore the navigation position after the marker has faded.
+    if (!markerTimer) return;
     const marker = highlightFor("current");
     marker.priority = 3;
     marker.clear();
@@ -168,6 +176,8 @@
       range.setEnd(target.endContainer, target.endOffset);
       if (!range.getClientRects().length || getComputedStyle(target.startContainer.parentElement).visibility !== "visible") continue;
       anchor = identity(target);
+      clearTimeout(markerTimer);
+      markerTimer = setTimeout(hideMarker, 5000);
       mark(target);
       for (let el = target.startContainer.parentElement; el; el = el.parentElement) {
         const root = el === document.scrollingElement;
@@ -183,14 +193,6 @@
     }
     return 0;
   }
-
-  // Escape also works in editors. Leave the page's own Escape behavior intact.
-  function dismissCurrent(event) {
-    if ((current || anchor) && (event.key === "Escape" || event.code === "Escape"))
-      clearCurrent();
-  }
-  window.addEventListener("keydown", dismissCurrent, true);
-  window.addEventListener("keyup", dismissCurrent, true);
 
   window.addEventListener("keydown", event => {
     if (!enabled || event.ctrlKey || event.metaKey || event.shiftKey ||
