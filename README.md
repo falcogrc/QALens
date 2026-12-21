@@ -81,5 +81,5 @@
 В корне репозитория выполните:
 
 ```sh
-zip -X ../log-highlighter.zip manifest.json *.js *.css *.html
+zip -X ../log-highlighter.zip manifest.json *.js *.css *.html icons/*.png
 ```
