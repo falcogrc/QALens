@@ -6,6 +6,23 @@ let batch;
 let report;
 let output = "";
 let page = 1;
+const types = {
+  luhn: {hint:"Используйте тестовый BIN. Проверяется только сумма Luhn, без обращения к банку."},
+  uuid4: {version:4, hint:"Случайные UUID. Проверяются формат, версия и вариант UUID."},
+  uuid7: {version:7, hint:"UUID с меткой времени. При проверке показывается время из UUID в UTC."}
+};
+let type;
+
+function changeType() {
+  const next = types[$("type").value];
+  if (!type?.version || !next.version) $("numbers").value = "";
+  type = next;
+  $("description").textContent = type.hint;
+  for (const field of [$("bin"), $("length")]) {
+    field.disabled = field.parentElement.hidden = Boolean(type.version);
+  }
+  updateLimit();
+}
 
 function reset() {
   batch = report = null;
@@ -35,6 +52,11 @@ $("validate").onclick = () => switchMode(true);
 function updateLimit() {
   reset();
   const capacity = $("capacity");
+  if (type.version) {
+    capacity.textContent = "До 10 000 UUID за раз.";
+    capacity.className = "";
+    return;
+  }
   try {
     const max = numberSpace($("bin").value.trim(), $("length").valueAsNumber);
     capacity.textContent = `Максимум без повторов: ${fmt(max)}. Выгрузка частями до ${fmt(partSize)} строк.`;
@@ -46,7 +68,8 @@ function updateLimit() {
 }
 $("generator").oninput = updateLimit;
 $("validator").oninput = $("validator").onreset = reset;
-updateLimit();
+$("type").onchange = changeType;
+changeType();
 
 function showPart(index) {
   const count = batch ? batch.count : report.length;
@@ -61,7 +84,7 @@ function showPart(index) {
   const offset = (page - 1) * partSize;
   const end = Math.min(offset + partSize, count);
   const lines = batch ? batch.slice(offset, partSize) : report.slice(offset, end).map(row =>
-    `${row.number}\t${row.valid ? "Valid" : "Invalid — " + row.reason}`);
+    `${row.number}\t${row.valid ? "Valid" : "Invalid — " + row.reason}${row.timestamp ? "\t" + row.timestamp : ""}`);
   output = lines.join("\n");
   const fragment = document.createDocumentFragment();
   for (const [i, line] of lines.slice(0, previewSize).entries()) {
@@ -85,8 +108,17 @@ $("generator").onsubmit = event => {
   event.preventDefault();
   reset();
   try {
-    batch = createBatch($("bin").value.trim(), $("length").valueAsNumber, $("quantity").valueAsNumber);
-    $("summary").textContent = `Уникальных номеров: ${fmt(batch.count)}`;
+    const count = $("quantity").valueAsNumber;
+    if (!type.version) {
+      batch = createBatch($("bin").value.trim(), $("length").valueAsNumber, count);
+      $("summary").textContent = `Уникальных номеров: ${fmt(batch.count)}`;
+    } else {
+      if (!Number.isInteger(count) || count < 1 || count > 10000)
+        throw Error("Укажите количество от 1 до 10 000.");
+      const lines = Array.from({length:count}, () => generateUUID(type.version));
+      batch = {count, slice:(start, size) => lines.slice(start, start + size)};
+      $("summary").textContent = `Сгенерировано: ${fmt(count)}`;
+    }
     showPart(1);
   } catch (error) {
     $("summary").className = "error";
@@ -96,10 +128,11 @@ $("generator").onsubmit = event => {
 $("validator").onsubmit = event => {
   event.preventDefault();
   reset();
-  report = $("numbers").value.split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean).map(validateNumber);
+  report = $("numbers").value.split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean)
+    .map(value => type.version ? validateUUID(value, type.version) : validateNumber(value));
   if (!report.length) {
     $("summary").className = "error";
-    $("summary").textContent = "Введите хотя бы один номер.";
+    $("summary").textContent = "Введите хотя бы одно значение.";
     return;
   }
   const valid = report.reduce((n, row) => n + Number(row.valid), 0);
@@ -118,7 +151,7 @@ $("copy").onclick = async () => {
 $("save").onclick = () => {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([output, "\n"], {type:"text/plain;charset=utf-8"}));
-  link.download = `qalens-luhn-${batch ? "numbers" : "validation"}-${page}.txt`;
+  link.download = `qalens-${$("type").value}-${batch ? "numbers" : "validation"}-${page}.txt`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 };

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "QALens",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Подсветка логов, HTTP, SQL и результатов тестов, навигация по ошибкам и локальные декодеры.",
   "permissions": ["storage", "menus"],
   "action": { "default_popup": "popup.html", "default_title": "QALens" },
