@@ -18,6 +18,12 @@ browser.menus.onClicked.addListener(async (info, tab) => {
   }
 });
 browser.runtime.onMessage.addListener((message, sender) => {
+  if (message.type === "errorIndicator" && sender.tab && sender.frameId === 0) {
+    return browser.action.setIcon({
+      tabId:sender.tab.id,
+      path:message.hasErrors ? "/icons/error.svg" : null
+    });
+  }
   if (message.type !== "selection" ||
       sender.url !== browser.runtime.getURL("src/tools/viewer.html") + "#" + message.token) return;
   const item = selections.get(message.token);

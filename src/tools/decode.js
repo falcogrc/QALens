@@ -169,10 +169,14 @@ function detectTool(selection) {
   return null;
 }
 
+function jsonTokens(json) {
+  JSON.parse(json);
+  return json.match(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g);
+}
+
 // Validate first, then format original tokens to preserve large integers and duplicate keys.
 function formatJSON(json, append, mode = "json") {
-  JSON.parse(json);
-  const tokens = json.match(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g);
+  const tokens = jsonTokens(json);
   if (mode === "stringify") return append(JSON.stringify(tokens.join("")), "string");
   const compact = mode === "minify";
   let depth = 0;

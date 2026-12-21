@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QALens · Проверка расширения</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f3f6f7,#10161d); --surface: light-dark(white,#19212b);
+    --text: light-dark(#172737,#edf3f9); --muted: light-dark(#526575,#aabaca);
+    --line: light-dark(#d8e1e6,#344351); --accent: light-dark(#006e61,#73e6c6);
+    font: 15px/1.55 system-ui,sans-serif; background:var(--bg); color:var(--text);
+  }
+  * { box-sizing:border-box }
+  body { max-width:1100px; margin:auto; padding:24px 18px 64px }
+  header,nav,.row,.sample,footer { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+  header,footer,.sample { justify-content:space-between }
+  h1,h2,p { margin:0 }
+  h1 { font-size:21px; letter-spacing:-.5px }
+  h2 { font-size:17px }
+  p,small,footer { color:var(--muted); font-size:14px }
+  header strong { color:var(--accent) }
+  progress { accent-color:var(--accent); width:110px }
+  button { font:inherit; font-size:14px; cursor:pointer; padding:6px 12px; color:inherit;
+    background:var(--surface); border:1px solid var(--line); border-radius:7px }
+  button:hover,button:focus-visible { border-color:var(--accent); color:var(--accent) }
+  button:disabled { opacity:.5; cursor:default }
+  nav { margin:22px 0 16px; gap:6px }
+  nav button { background:transparent; border-color:transparent; font-weight:600 }
+  button[aria-current=page],.primary { background:var(--accent); color:var(--surface) }
+  main,section,.cases { display:grid; gap:14px; min-width:0 }
+  section { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:18px; gap:9px }
+  label { display:flex; align-items:baseline; gap:9px; cursor:pointer; overflow-wrap:anywhere }
+  input { flex:none; margin:0; accent-color:var(--accent) }
+  label:has(input:checked) { color:var(--muted) }
+  pre,code,textarea,[contenteditable] { font:14px/1.65 ui-monospace,monospace }
+  pre,textarea,[contenteditable] { margin:0; white-space:pre-wrap; overflow-wrap:anywhere;
+    border:1px solid var(--line); border-radius:7px; padding:12px; background:var(--bg); color:inherit }
+  .sample pre { min-width:0; flex:1 1 400px }
+  .sample button { padding:5px 9px }
+  .sample { gap:6px }
+  .cases { border-top:1px solid var(--line); padding-top:12px; gap:8px }
+  #stream { max-height:310px; overflow:auto; border:1px solid var(--line); border-radius:7px }
+  #stream pre { border:none; border-radius:0; padding:6px 12px }
+  #stream pre:nth-child(even) { background:var(--surface) }
+  #expectedCounts { font-variant-numeric:tabular-nums; color:var(--accent) }
+  footer { margin-top:18px }
+  ::selection { background:#2767ad; color:white }
+  @media(max-width:600px) { body { padding:15px 10px } section { padding:12px } nav button { padding:6px 8px } }
+</style>
+</head>
+<body>
+<header>
+  <h1><strong>QALens</strong> · Проверка расширения</h1>
+  <div class="row"><progress id="progress" value="0" max="1"></progress><span id="score"></span></div>
+</header>
+<p>Откройте в Firefox с включённым QALens. Для проверки счётчиков используйте настройки по умолчанию.</p>
+<section id="fileHelp" hidden>
+  <h2>Если в локальном файле нет подсветки</h2>
+  <p>Firefox может ограничивать доступ к файлам. В папке <code>tests</code> запустите команду ниже, затем откройте
+    <a href="http://127.0.0.1:8765/playground.html">страницу на 127.0.0.1</a>. Для остановки нажмите Ctrl+C в терминале.</p>
+  <code>python3 -m http.server 8765 --bind 127.0.0.1</code>
+</section>
+<nav aria-label="Сценарии"></nav>
+<main></main>
+<footer>
+  <span>Отмечайте проверки вручную. Отметки действуют до перезагрузки страницы.</span>
+  <button id="reset">Сбросить отметки</button>
+</footer>
+<script>
+const main = document.querySelector("main");
+const nav = document.querySelector("nav");
+const fileHelp = document.querySelector("#fileHelp");
+if (location.protocol === "file:") fileHelp.hidden = false;
+else fileHelp.remove();
+const done = new Set();
+let interval;
+const pages = {
+  "Подсветка": [
+    ["Уровни и статистика",
+     "Откройте меню расширения. Сверьте счётчики с этой вкладкой при включённых группах.",
+     [`[FATAL] CRITICAL crit
+ERROR err [error]
+WARN warning
+INFO level=info
+DEBUG [debug]
+TRACE trace
+SUCCESS success`],
+     ["Сверху вниз: 3, 3, 2, 2, 2, 2, 2. Считаются оба регистра.",
+      "Навигация видит 18 совпадений: 6 уровней, 2 статуса, 8 исключений и 2 результата тестов."]],
+    ["Запросы и время",
+     "Методы, коды в контексте и длительности выделяются независимо.",
+     [`GET /api/v1/users HTTP/1.1 200
+POST /orders status=201   PUT /orders/1 statusCode: 304
+PATCH /orders/1 response_code=404   DELETE /orders/2 HTTP/2 503
+HEAD /health 502 Bad Gateway   OPTIONS /cors HTTP/1.1 100
+{"http_status":401,"duration":"1.5s"}`],
+     ["Видны разные цвета для 1xx–5xx. Метод удаления красный, в SQL ниже — фиолетовый."],[
+       "125ms   999ms   1000ms   4999ms   5000ms   5.3s   1,5 sec   250µs   900us"
+     ],["До секунды — зелёный, от секунды — оранжевый, от пяти секунд — красный."]],
+    ["Пайплайн и исключения", "",
+     [`RUNNING   PASSED   PASSED WITH WARNINGS   FAILED   FAILURE   SKIPPED   XFAIL   FLAKY
+NullPointerException   ConnectionRefusedError   Traceback   Caused by:
+OutOfMemoryError   Connection reset   connection refused   deadlock`],
+     ["Статусы тестов различаются, все восемь исключений и сообщений об ошибках красные."]],
+    ["Запросы к БД", "",
+     [`SELECT u.id FROM users u JOIN orders o ON u.id=o.user_id WHERE u.id=7
+GROUP BY u.id HAVING count(*)>1 ORDER BY u.id LIMIT 10;
+INSERT INTO audit VALUES (1); UPDATE audit SET state=2;
+DELETE FROM audit; ROLLBACK; COMMIT;
+CREATE TABLE demo (id int); ALTER TABLE demo ADD name text; DROP TABLE demo;`],
+     ["Ключевые слова SQL выделены одним цветом."]],
+    ["Идентификаторы", "Сравните цвет самих значений при разной записи ключей.",
+     [String.raw`traceId=alpha-07   trace_id: alpha-07   TRACE_ID="alpha-07"
+trace.id=alpha-07   Trace ID: alpha-07   trace-id='alpha-07'
+{"requestId":"alpha-07","correlation_id":"alpha-07"}
+{\"trace_id\":\"alpha-07\"}   X-Request-ID: alpha-07
+request_id=beta-08   correlationId=beta-08   X-Correlation-ID: beta-08
+550e8400-e29b-41d4-a716-446655440000
+traceId=550e8400-e29b-41d4-a716-446655440000`],
+     ["Одинаковые значения одного цвета. Имена ключей не попадают в статистику уровней."]],
+    ["Отрицательные примеры", "Текст ниже, включая поля редактирования, должен остаться без подсветки.",
+     ["ERROR_CODE    myERROR    WARNING123    INFO_2    ошибкиERROR    notTraceId=abc    200 404 500"],
+     ["Отдельные числа, части слов и текст в редакторах не окрашены."]]
+  ],
+  "Навигация": [
+    ["Динамические логи", "Используйте Alt + ↓ / ↑ (на Mac — Option) или кнопки в меню QALens. После изменения строк заново откройте меню для обновления статистики.",null,
+     ["Переходы по ошибкам работают в обе стороны и по кругу. Кратко появляется номер ошибки.",
+      "Жёлтый фон исчезает через 5 секунд. Следующий переход продолжается с прежней позиции.",
+      "Пока выделена ошибка, нажмите «Перерисовать». Выделение сохраняется до истечения таймера.",
+      "Добавление, изменение и удаление строки обновляют подсветку и счётчики.",
+      "После запуска и остановки потока количество ошибок совпадает с расчётом страницы.",
+      "В поле ввода сочетание клавиш не запускает навигацию."]]
+  ],
+  "JSON": [
+    ["Форматирование", "Нажмите «Выделить», затем ПКМ по выделенному → «Открыть в QALens».",
+     ['{"id":1234567890123456789,"name":"Иван Петров","items":[1,true,null],"path":"C:\\\\tmp","note":"a  b"}'],
+     ["Format добавляет отступы. Minify сохраняет обе позиции пробела внутри строки и 19 цифр ID.",
+      "Stringify → «↑ Во ввод» → Unescape восстанавливает объект. Проверьте копирование и очистку."]],
+    ["Экранирование", "Для каждого примера выберите Unescape.",
+     [String.raw`{
+  \"name\": \"Иван\",
+  \"active\": true
+}`, JSON.stringify(JSON.stringify('{"name":"Иван","active":true}'))],
+     ["Оба варианта дают один объект с именем Иван и логическим значением true."]],
+    ["Ошибки и повторные ключи","",
+     ['{"user": }','{"k":1,"k":2}'],
+     ["Первый пример вызывает ошибку с позицией. Второй сохраняет оба ключа в Format и отклоняется в JSON Diff."]]
+  ],
+  "JSON Diff": [
+    ["Ответ API", "Откройте «Инструменты» → JSON Diff. Скопируйте примеры по порядку в «Ожидалось» и «Получено». Оставьте включённым только игнорирование порядка ключей.",
+     ['{"user":{"id":1234567890123456789,"active":true},"items":[{"price":500}],"message":null}',
+      '{"items":[{"price":null}],"user":{"id":1234567890123456790,"active":"true"},"currency":"RUB"}'],
+     ["Добавлено 1, удалено 1, изменено 3. Проверьте путь items[0].price, тип active и последние цифры id.",
+      "Исключите id: останется 2 изменения. Отключите игнорирование порядка ключей: добавится строка про порядок.",
+      "Перейдите по различиям через F7 и Shift + F7. Поменяйте стороны, скопируйте отчёт, затем очистите поля."]],
+    ["Массивы и повторы", "Очистите исключения. Сравните с учётом порядка и без него.",
+     ['{"values":[1,1,2],"tags":["a","b"]}','{"values":[2,1],"tags":["b","a"]}'],
+     ["С порядком: 3 изменения и 1 удаление. Без порядка: только 1 удаление.",
+      "Вставьте одинаковые ответы с обеих сторон: «Различий нет»."]]
+  ],
+  "Декодеры": [
+    ["Base64", "Для первых двух строк выберите Decode. Затем сравните обратное кодирование текста «Привет» в двух кодировках.",
+     ["0J/RgNC40LLQtdGC","z/Do4uXy","data:text/plain;base64,SGVsbG8=","Basic YTpi","-_8","abc$"],
+     ["Первые два результата — «Привет» в UTF-8 и Windows-1251. Затем Hello, a:b, HEX fb ff и ошибка.",
+      "Для Windows-1251 включите Base64URL при кодировании «Привет»: получится z_Do4uXy."]],
+    ["JWT", "Синтетический токен. Проверка подписи не выполняется.",
+     ["eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MTIzfQ.sig","abc.def"],
+     ["В первом видны alg = HS256 и id = 123. Во втором вручную выберите JWT: ожидается ошибка."]],
+    ["URL", "Используйте Decode и обратное преобразование через «↑ Во ввод».",
+     ["%D0%AF%20%2F%2B","%ZZ"],
+     ["Результат — «Я /+». Encode возвращает исходную строку. Некорректный код вызывает ошибку."]],
+    ["Timestamp", "Сравните секунды и миллисекунды.",
+     ["1700000000","1700000000000"],
+     ["Оба значения дают 2023-11-14T22:13:20.000Z и время в локальном часовом поясе."]]
+  ],
+  "Тестовые данные": [
+    ["Номер карты (Luhn)", "Иконка QALens → «Тестовые данные» → «Валидация». Только тестовые значения.",
+     ["4242 4242 4242 4242\n7992-7398-713\n79927398714\nabc"],
+     ["Два корректных номера, одна ошибка суммы и одна ошибка формата.",
+      "Генерация: BIN 424242, длина 16, количество 10. Скопируйте и проверьте все десять номеров.",
+      "BIN 00000000, длина 12, количество 1001: лимит 1000. При BIN 424242 и длине 16 запросите 100001: две части TXT."]],
+    ["UUID v4 и v7", "Проверьте один и тот же список в обоих режимах.",
+     ["550e8400-e29b-41d4-a716-446655440000\n017f22e2-79b0-7cc3-98c4-dc0c0c07398f\n017f22e2-79b0-7cc3-08c4-dc0c0c07398f\nbad-uuid"],
+     ["В каждом режиме один корректный UUID. Второй содержит метку 2022-02-22T19:22:22.000Z. Третий имеет неверный вариант.",
+      "Сгенерируйте по 10 UUID обеих версий. Проверьте копирование, TXT и обратную валидацию."]]
+  ],
+  "Настройки": [
+    ["Правила и пороги", "Меняйте по одной настройке и нажимайте «Сохранить». После теста верните прежние значения.",
+     ["billing-service   qa-42   QA-910   qa-xyz   750ms   1500ms   5100ms\nINFO POST /orders status=202   SELECT id FROM orders"],
+     ["Добавьте слово billing-service и выражение qa-\\d+ с разными цветами. Последний текстовый пример с буквами не совпадает.",
+      "Пороги 500 и 1200 мс: первая длительность оранжевая, остальные красные. При обратном порядке порогов появляется ошибка.",
+      "Отключите группу SQL, затем общий выключатель. Верните настройки и убедитесь, что цвета восстановились.",
+      `Добавьте ${location.hostname || "file:"} в исключения и сохраните: подсветка исчезнет. Удалите исключение и сохраните снова.`]],
+    ["Интерфейс", "Сравните светлую и тёмную темы Firefox. Проверяйте и кнопки меню, и запуск через ПКМ.",
+     ['{"sample":"demo"}'],
+     ["Проверьте открытие в окне и во вкладке, сохранение выбора после перезапуска инструментов.",
+      "В обоих режимах доступны вставка, очистка и копирование. Перезагрузка страницы не сбрасывает настройки QALens."]]
+  ]
+};
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function button(text, fn) {
+  const node = element("button", text);
+  node.onclick = fn;
+  return node;
+}
+function sample(text) {
+  const row = element("div", undefined, "sample");
+  const pre = element("pre", text);
+  function select() { window.getSelection().selectAllChildren(pre); }
+  const copy = button("Копировать", async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      copy.textContent = "Скопировано";
+    } catch {
+      select();
+      copy.textContent = "Ctrl/Cmd + C";
+    }
+    setTimeout(() => copy.textContent = "Копировать", 1800);
+  });
+  row.append(pre,button("Выделить",select),copy);
+  return row;
+}
+
+function live(section) {
+  const controls = element("div", undefined, "row");
+  const stream = element("div");
+  stream.id = "stream";
+  stream.tabIndex = 0;
+  const counts = element("small");
+  counts.id = "expectedCounts";
+  const editor = element("textarea");
+  editor.value = "ERROR · проверка клавиш в поле ввода";
+  editor.rows = 1;
+  const initial = ["INFO","ERROR","DEBUG","WARN","INFO","INFO","FATAL","DEBUG","INFO","WARN","INFO","DEBUG","ERROR","INFO","WARN"];
+  let rows = [];
+  let serial = 0;
+  function line(row) {
+    return `${String(row.id).padStart(4,"0")}  [${row.level}]  checkout  traceId=job-${row.id % 3}  /orders/${row.id}`;
+  }
+  function draw(row) {
+    const node = element("pre", line(row));
+    node.dataset.rowId = row.id;
+    return node;
+  }
+  function refresh() {
+    const count = level => rows.filter(r => r.level === level).length;
+    counts.textContent = `Ожидается: ${rows.length} строк · ошибок для перехода ${count("ERROR")+count("FATAL")} · по уровням ${["FATAL","ERROR","WARN","INFO","DEBUG","TRACE","SUCCESS"].map(count).join(" / ")}`;
+    edit.disabled = remove.disabled = !rows.length;
+  }
+  function add(level) {
+    const row = {id:++serial, level};
+    rows.push(row);
+    stream.append(draw(row));
+    if (rows.length > 200) { rows.shift(); stream.firstChild.remove(); }
+    refresh();
+  }
+  const edit = button("Изменить последнюю", () => {
+    const row = rows.at(-1);
+    row.level = row.level === "ERROR" ? "INFO" : "ERROR";
+    stream.lastChild.firstChild.data = line(row);
+    refresh();
+  });
+  const remove = button("Удалить последнюю", () => {
+    rows.pop(); stream.lastChild.remove(); refresh();
+  });
+  const toggle = button("Запустить поток", () => {
+    if (interval) { stop(); return; }
+    interval = setInterval(() => add(initial[serial % initial.length]), 450);
+    toggle.textContent = "Остановить";
+  });
+  function stop() {
+    clearInterval(interval);
+    interval = null;
+    toggle.textContent = "Запустить поток";
+  }
+  function restart() {
+    stop();
+    serial = 0;
+    rows = initial.map(level => ({id:++serial,level}));
+    stream.replaceChildren(...rows.map(draw));
+    stream.scrollTop = 0;
+    refresh();
+  }
+  controls.append(button("+ Ошибка", () => add("ERROR")), edit, remove,
+    button("Перерисовать", () => stream.replaceChildren(...rows.map(draw))),toggle,button("Сначала",restart));
+  section.append(controls,counts,stream,editor);
+  restart();
+}
+
+const checks = Object.values(pages).flat().flatMap(item => item.filter((_,i) => i >= 3 && i % 2).flat());
+function score() {
+  document.querySelector("progress").max = checks.length;
+  document.querySelector("progress").value = done.size;
+  document.querySelector("#score").textContent = `Проверено: ${done.size} / ${checks.length}`;
+}
+function render(name) {
+  clearInterval(interval);
+  interval = null;
+  main.replaceChildren();
+  for (const tab of nav.children) tab.setAttribute("aria-current", tab.textContent === name ? "page" : "false");
+  for (const [title, description, ...groups] of pages[name]) {
+    const section = element("section");
+    section.append(element("h2", title));
+    if (description) section.append(element("p", description));
+    for (let i=0; i<groups.length; i+=2) {
+      if (groups[i] === null) live(section);
+      else for (const text of groups[i]) section.append(sample(text));
+      if (title === "Отрицательные примеры") {
+        const area = element("textarea");
+        area.value = "ERROR WARN INFO";
+        const editable = element("div","ERROR WARN INFO");
+        editable.contentEditable = "true";
+        section.append(area,editable);
+      }
+      const list = element("div", undefined, "cases");
+      for (const check of groups[i+1]) {
+        const label = element("label");
+        const box = element("input");
+        box.type = "checkbox";
+        box.checked = done.has(check);
+        box.onchange = () => { if (box.checked) done.add(check); else done.delete(check); score(); };
+        label.append(box,check);
+        list.append(label);
+      }
+      section.append(list);
+    }
+    main.append(section);
+  }
+}
+for (const name of Object.keys(pages)) nav.append(button(name, () => render(name)));
+document.querySelector("#reset").onclick = () => {
+  done.clear();
+  main.querySelectorAll("input").forEach(box => box.checked = false);
+  score();
+};
+render(Object.keys(pages)[0]);
+score();
+</script>
+</body>
+</html>

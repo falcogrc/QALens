@@ -40,9 +40,15 @@ function renderJSON(json, mode) {
 
 function render() {
   clearTimeout(timer);
-  const mode = choices[tool] || modes[tool][0];
   for (const button of $("tools").children)
     button.setAttribute("aria-pressed", String(tool === button.dataset.tool));
+  $("single").hidden = tool === "diff";
+  $("diff").hidden = tool !== "diff";
+  if (tool === "diff") {
+    openDiff(source.value);
+    return;
+  }
+  const mode = choices[tool] || modes[tool][0];
   for (const button of $("modes").children) {
     button.hidden = !modes[tool].includes(button.dataset.mode);
     button.setAttribute("aria-pressed", String(mode === button.dataset.mode));
@@ -128,6 +134,6 @@ async function show() {
   const detected = detectTool(source.value);
   if (detected) $("hint").textContent = "Формат определён автоматически";
   choose(detected?.tool || viewer?.tool || "json", detected?.mode, false);
-  if (!source.value) source.focus();
+  if (!source.value) (tool === "diff" ? $("expected") : source).focus();
 }
 show().catch(error => note.textContent = "Ошибка: " + error.message);

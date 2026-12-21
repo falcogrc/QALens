@@ -3,15 +3,18 @@
 <meta charset="utf-8">
 <title>QALens</title>
 <link rel="stylesheet" href="../shared/ui.css">
+<link rel="stylesheet" href="diff.css">
 <body class="viewer">
 <header><h1>QALens</h1><small id="hint"></small></header>
 <div id="tools" role="group" aria-label="Инструмент">
   <button data-tool="json">JSON</button>
+  <button data-tool="diff">JSON Diff</button>
   <button data-tool="jwt">JWT</button>
   <button data-tool="base64">Base64</button>
   <button data-tool="url">URL</button>
   <button data-tool="time">Timestamp</button>
 </div>
+<main id="single">
 <header>
   <label for="source">Исходный текст</label>
   <div class="row"><button id="paste">Вставить</button><button id="clear" aria-label="Очистить" title="Очистить">×</button></div>
@@ -42,6 +45,55 @@
   <p id="note" role="status"></p>
   <pre tabindex="0" dir="auto"></pre>
 </section>
+</main>
+<div id="diff" hidden>
+  <div class="diff-bar">
+    <div id="diffStatus" role="status"></div>
+    <div class="row">
+      <button id="prevDiff" title="Предыдущее различие (Shift + F7)" disabled>↑</button>
+      <span id="position">0 / 0</span>
+      <button id="nextDiff" title="Следующее различие (F7)" disabled>↓</button>
+      <button id="swap" title="Поменять стороны местами">⇄</button>
+      <button id="expand" title="Развернуть сравнение" aria-pressed="false">⛶</button>
+    </div>
+  </div>
+  <div class="panes">
+    <div class="pane">
+      <header><label for="expected">Ожидалось</label><div class="row">
+        <button class="edit" hidden>Править</button>
+        <button class="erase" title="Очистить левую сторону">×</button>
+      </div></header>
+      <textarea id="expected" spellcheck="false" autocomplete="off" placeholder="Вставьте ожидаемый JSON&#10;Ctrl+V / ⌘V"></textarea>
+      <div class="code" tabindex="0" aria-label="Ожидаемый JSON" hidden></div>
+    </div>
+    <div class="pane">
+      <header><label for="actual">Получено</label><div class="row">
+        <button class="edit" hidden>Править</button>
+        <button class="erase" title="Очистить правую сторону">×</button>
+      </div></header>
+      <textarea id="actual" spellcheck="false" autocomplete="off" placeholder="Вставьте фактический JSON&#10;Ctrl+V / ⌘V"></textarea>
+      <div class="code" tabindex="0" aria-label="Фактический JSON" hidden></div>
+    </div>
+    <div id="markers" aria-hidden="true"></div>
+  </div>
+  <p id="diffInfo" role="status"></p>
+  <div class="diff-bar">
+    <button id="settingsDiff" aria-expanded="false" aria-controls="diffOptions">Настройки сравнения ▾</button>
+    <div class="row">
+      <button id="clearDiff">Очистить</button>
+      <button class="primary" id="copyDiff" disabled>Копировать различия</button>
+    </div>
+  </div>
+  <div id="diffOptions" hidden>
+    <label><input id="ignoreKeys" type="checkbox" checked>Игнорировать порядок ключей</label>
+    <label><input id="ignoreArrays" type="checkbox">Игнорировать порядок в массивах</label>
+    <label><input id="collapse" type="checkbox" checked>Сворачивать одинаковые строки</label>
+    <label>Исключить поля<input type="text" id="excluded" autocomplete="off" placeholder="id, createdAt, updatedAt"></label>
+    <small>Имена через запятую, на всех уровнях. При игнорировании порядка правая сторона выравнивается по левой.</small>
+  </div>
+</div>
 <script src="decode.js"></script>
+<script src="diff.js"></script>
+<script src="diff-view.js"></script>
 <script src="viewer.js"></script>
 </body></html>

@@ -4,6 +4,19 @@
   let ranges = new WeakMap();
   const pending = new Set();
   const errors = new Set();
+  let hasErrors = false;
+  function updateIcon() {
+    // Match the popup's top-frame statistics and send only state changes.
+    if (window !== window.top || hasErrors === (errors.size > 0)) return;
+    hasErrors = errors.size > 0;
+    browser.runtime.sendMessage({type:"errorIndicator", hasErrors}).catch(() => {});
+  }
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+      hasErrors = undefined;
+      updateIcon();
+    }
+  });
   const counts = {};
   const customCSS = new CSSStyleSheet();
   let rules, enabled, scheduled = false, current;
@@ -74,7 +87,10 @@
     }
     scheduled = pending.size > 0;
     if (scheduled) requestAnimationFrame(flush);
-    else if (!current && anchor) restoreCurrent();
+    else {
+      updateIcon();
+      if (!current && anchor) restoreCurrent();
+    }
   }
   function queue(node) {
     if (node.nodeType === Node.TEXT_NODE) pending.add(node);
@@ -222,7 +238,7 @@
     for (const key of ["fatal","error","warn","info","debug","trace","success"]) counts[key] = 0;
     const listed = list => list.some(domain => host === domain || host.endsWith("." + domain));
     enabled = settings.enabled && (!settings.allow.length || listed(settings.allow)) && !listed(settings.deny);
-    if (!enabled) return;
+    if (!enabled) return updateIcon();
     rules = QALens.compile(settings);
     if (settings.custom.length) {
       customCSS.replaceSync(settings.custom.map(({color}, i) =>
@@ -231,6 +247,7 @@
     }
     observer.observe(document, {subtree:true, childList:true, characterData:true});
     queue(document);
+    if (!scheduled) updateIcon();
   }
   browser.storage.local.onChanged.addListener(changes => {
     if (Object.keys(changes).some(key => key in QALens.defaults)) configure();
