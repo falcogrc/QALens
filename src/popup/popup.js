@@ -22,12 +22,8 @@ async function show(step = 0) {
 $("prev").onclick = () => show(-1);
 $("next").onclick = () => show(1);
 $("options").onclick = () => browser.runtime.openOptionsPage();
-$("tools").onclick = () => browser.windows.create({
-  type:"popup", width:760, height:640, url:browser.runtime.getURL("src/tools/viewer.html")
-});
-$("data").onclick = () => browser.windows.create({
-  type:"popup", width:760, height:720, url:browser.runtime.getURL("src/test-data/data.html")
-});
+$("tools").onclick = () => openTool("src/tools/viewer.html", 640);
+$("data").onclick = () => openTool("src/test-data/data.html", 720);
 $("enabled").onchange = async () => {
   await browser.storage.local.set({enabled:$("enabled").checked});
   window.close();

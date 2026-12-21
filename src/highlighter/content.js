@@ -7,6 +7,7 @@
   const counts = {};
   const customCSS = new CSSStyleSheet();
   let rules, enabled, scheduled = false, current;
+  let anchor, badge, badgeText, badgeTimer, restoreTimer;
 
   function highlightFor(color) {
     if (!highlights.has(color)) {
@@ -73,6 +74,7 @@
     }
     scheduled = pending.size > 0;
     if (scheduled) requestAnimationFrame(flush);
+    else if (!current && anchor) restoreCurrent();
   }
   function queue(node) {
     if (node.nodeType === Node.TEXT_NODE) pending.add(node);
@@ -93,8 +95,65 @@
     }
   });
 
+  function clearCurrent() {
+    current = anchor = null;
+    highlights.get("current")?.clear();
+    clearTimeout(badgeTimer);
+    clearTimeout(restoreTimer);
+    badge?.remove();
+  }
+
+  function showPosition(index, total) {
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.setAttribute("role", "status");
+      badge.style.cssText = `all:initial; position:fixed; top:16px; right:16px;
+        z-index:2147483647; pointer-events:none; user-select:none;
+        font:600 14px/1.5 system-ui; padding:6px 12px; border-radius:8px;
+        background:#ffdf32; color:#101010; box-shadow:0 2px 10px #0004`;
+      badgeText = document.createTextNode("");
+      badge.attachShadow({mode:"closed"}).append(badgeText);
+    }
+    badgeText.data = `Ошибка ${index} / ${total}`;
+    if (!badge.isConnected) document.documentElement.append(badge);
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(() => badge.remove(), 1800);
+  }
+
+  // Virtualized tables may replace a row and all its text nodes on scroll.
+  function identity(range) {
+    const text = range.startContainer;
+    const row = text.parentElement.closest("[aria-rowindex], [data-row-index], [data-row-id], tr, [role=row]");
+    const key = row?.getAttribute("data-row-id") || row?.getAttribute("aria-rowindex") ||
+      row?.getAttribute("data-row-index") || row?.id || row?.textContent.slice(0, 120);
+    const context = text.data.slice(Math.max(0, range.startOffset - 40), range.endOffset + 40);
+    return JSON.stringify([key, range.startOffset, context]);
+  }
+
+  function mark(range) {
+    clearTimeout(restoreTimer);
+    restoreTimer = null;
+    current = range;
+    const marker = highlightFor("current");
+    marker.priority = 3;
+    marker.clear();
+    marker.add(range);
+  }
+
+  function restoreCurrent() {
+    let replacement;
+    for (const range of errors) {
+      if (!range.startContainer.isConnected || identity(range) !== anchor) continue;
+      if (replacement) return clearCurrent();
+      replacement = range;
+    }
+    if (replacement) mark(replacement);
+    else if (!restoreTimer) restoreTimer = setTimeout(clearCurrent, 1000);
+  }
+
   function navigate(step) {
-    const sorted = [...errors].filter(r => r.startContainer.isConnected).sort((a, b) => {
+    const sorted = [...errors].filter(r => r.startContainer.isConnected &&
+      !pending.has(r.startContainer) && r.endOffset <= r.startContainer.length).sort((a, b) => {
       if (a.startContainer === b.startContainer) return a.startOffset - b.startOffset;
       return a.startContainer.compareDocumentPosition(b.startContainer) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
     });
@@ -107,8 +166,9 @@
       const range = document.createRange();
       range.setStart(target.startContainer, target.startOffset);
       range.setEnd(target.endContainer, target.endOffset);
-      if (!range.getClientRects().length) continue;
-      current = target;
+      if (!range.getClientRects().length || getComputedStyle(target.startContainer.parentElement).visibility !== "visible") continue;
+      anchor = identity(target);
+      mark(target);
       for (let el = target.startContainer.parentElement; el; el = el.parentElement) {
         const root = el === document.scrollingElement;
         if (!root && getComputedStyle(el).overflowY === "visible") continue;
@@ -118,25 +178,31 @@
         if (rect.left < box.left || rect.right > box.left + el.clientWidth)
           el.scrollLeft += rect.left - box.left - el.clientWidth / 2;
       }
-      const marker = highlightFor("current");
-      marker.priority = 3;
-      marker.clear();
-      marker.add(target);
-      setTimeout(() => marker.delete(target), 1600);
+      showPosition(i + 1, n);
       return i + 1;
     }
     return 0;
   }
 
-  document.addEventListener("keydown", event => {
-    if (!enabled || !errors.size || !event.altKey || event.ctrlKey || event.metaKey ||
-        event.shiftKey || event.defaultPrevented || event.target.isContentEditable ||
-        event.target.closest?.("input, textarea, select")) return;
-    if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+  // Escape also works in editors. Leave the page's own Escape behavior intact.
+  function dismissCurrent(event) {
+    if ((current || anchor) && (event.key === "Escape" || event.code === "Escape"))
+      clearCurrent();
+  }
+  window.addEventListener("keydown", dismissCurrent, true);
+  window.addEventListener("keyup", dismissCurrent, true);
+
+  window.addEventListener("keydown", event => {
+    if (!enabled || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.isComposing || event.defaultPrevented) return;
+    const target = event.composedPath()[0];
+    if (target.isContentEditable || target.closest?.("input, textarea, select, [role=textbox], [role=combobox]")) return;
+    if (!event.altKey || !errors.size || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+    if (navigate(event.key === "ArrowDown" ? 1 : -1)) {
       event.preventDefault();
-      navigate(event.key === "ArrowDown" ? 1 : -1);
+      event.stopImmediatePropagation();
     }
-  });
+  }, {capture:true});
   browser.runtime.onMessage.addListener(message => {
     if (message.type !== "stats") return;
     const index = message.step && enabled ? navigate(message.step) : 0;
@@ -149,7 +215,7 @@
     pending.clear();
     ranges = new WeakMap();
     errors.clear();
-    current = null;
+    clearCurrent();
     for (const highlight of highlights.values()) highlight.clear();
     for (const key of ["fatal","error","warn","info","debug","trace","success"]) counts[key] = 0;
     const listed = list => list.some(domain => host === domain || host.endsWith("." + domain));

@@ -9,7 +9,8 @@ function addRule({pattern = "", regex = false, color = "#de5682"} = {}) {
   row.querySelector("button").onclick = () => { row.remove(); output.value = ""; };
   $("custom").append(row);
 }
-browser.storage.local.get(QALens.defaults).then(settings => {
+browser.storage.local.get({...QALens.defaults, openInTab:false}).then(settings => {
+  $(settings.openInTab ? "openTab" : "openWindow").checked = true;
   for (const [id, name] of Object.entries(QALens.groups)) {
     const label = document.createElement("label");
     const input = document.createElement("input");
@@ -45,7 +46,10 @@ document.querySelector("form").onsubmit = async event => {
       QALens.customPattern(rule);
       return rule;
     });
-    await browser.storage.local.set({disabled, warn, slow, custom, allow:domains("allow"), deny:domains("deny")});
+    await browser.storage.local.set({
+      openInTab:$("openTab").checked,
+      disabled, warn, slow, custom, allow:domains("allow"), deny:domains("deny")
+    });
     output.value = "Сохранено";
   } catch (error) {
     output.className = "error";

@@ -1,4 +1,8 @@
-::highlight(log-highlighter-current) { text-decoration: underline double; }
+::highlight(log-highlighter-current) {
+  color: #101010;
+  background-color: #ffdf32;
+  text-decoration: underline solid;
+}
 ::highlight(log-highlighter-sql) { color: #6941b5; }
 ::highlight(log-highlighter-id0) { color: #a93262; }
 ::highlight(log-highlighter-id1) { color: #006f85; }

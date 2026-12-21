@@ -5,16 +5,13 @@ browser.runtime.onInstalled.addListener(async () => {
 
 // Keep selections only until the extension window claims them.
 const selections = new Map();
-browser.menus.onClicked.addListener(async info => {
+browser.menus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== "qalens") return;
   const token = crypto.randomUUID();
   selections.set(token, {text:info.selectionText});
   setTimeout(() => selections.delete(token), 30000);
   try {
-    await browser.windows.create({
-      type:"popup", width:760, height:640,
-      url:browser.runtime.getURL("src/tools/viewer.html") + "#" + token
-    });
+    await openTool("src/tools/viewer.html#" + token, 640, tab);
   } catch (error) {
     selections.delete(token);
     throw error;

@@ -6,6 +6,13 @@
 <body>
 <h1>QALens</h1>
 <form>
+  <section>
+    <h2 id="opening">Открывать инструменты</h2>
+    <div class="grid" role="radiogroup" aria-labelledby="opening">
+      <label><input type="radio" name="opening" id="openWindow" checked>В отдельном окне</label>
+      <label><input type="radio" name="opening" id="openTab">В новой вкладке</label>
+    </div>
+  </section>
   <section><h2>Что подсвечивать</h2><div class="grid" id="groups"></div></section>
   <section>
     <h2>Время выполнения</h2>
