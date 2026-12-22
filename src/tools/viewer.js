@@ -133,6 +133,7 @@ async function show() {
   const item = token && await browser.runtime.sendMessage({type:"selection", token});
   const {viewer} = await browser.storage.local.get("viewer");
   if (viewer) Object.assign(choices, viewer.choices);
+  if (choices.json === "jsonpath") choices.json = "json";
   source.value = item?.text || "";
   const detected = detectTool(source.value);
   if (detected) $("hint").textContent = "Формат определён автоматически";

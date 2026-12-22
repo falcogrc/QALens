@@ -22,7 +22,7 @@
 </header>
 <textarea id="source" rows="4" spellcheck="false" autocomplete="off" placeholder="Вставьте или исправьте выделенный текст"></textarea>
 <div id="modes" role="group" aria-label="Преобразование">
-  <button data-mode="json" title="Добавить отступы">Format</button>
+  <button data-mode="json" title="Добавить отступы. Поиск и JSONPath: Ctrl+F / ⌘F">Format</button>
   <button data-mode="minify" title="Убрать пробелы вне строк">Minify</button>
   <button data-mode="stringify" title="Экранировать компактный JSON как строку">Stringify</button>
   <button data-mode="escaped" title="Снять экранирование JSON">Unescape</button>
@@ -49,12 +49,16 @@
   <p id="note" role="status"></p>
   <div id="jsonBar" hidden>
     <input id="jsonQuery" type="search" autocomplete="off" spellcheck="false"
-      aria-label="Поиск по JSON" placeholder="Поиск по ключам и значениям">
+      aria-label="Поиск по JSON или JSONPath" placeholder="Поиск по JSON или JSONPath ($.items[*].id)">
     <output id="jsonCount" for="jsonQuery"></output>
     <button id="jsonPrev" title="Назад (Shift + Enter)" disabled>↑</button>
     <button id="jsonNext" title="Вперёд (Enter)" disabled>↓</button>
   </div>
   <pre tabindex="0" dir="auto"></pre>
+  <div id="pathMenu" popover aria-label="Выбрать JSONPath">
+    <button>Конкретное значение<code></code></button>
+    <button>Все элементы массивов<code></code></button>
+  </div>
 </section>
 </main>
 <div id="diff" hidden>
@@ -105,6 +109,7 @@
 </div>
 <script src="decode.js"></script>
 <script src="diff.js"></script>
+<script src="jsonpath.js"></script>
 <script src="diff-view.js"></script>
 <script src="json-view.js"></script>
 <script src="viewer.js"></script>

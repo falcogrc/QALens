@@ -8,17 +8,51 @@
 #jsonBar button { padding:5px 9px; }
 #single section header .row { flex-wrap:wrap; }
 pre.json-formatted {
-  position:relative; margin-top:4px; padding-left:26px;
+  position:relative; margin-top:4px; padding:0 32px 0 26px; direction:ltr;
   background:linear-gradient(to right,transparent 21px,var(--line) 21px 22px,transparent 22px);
 }
 .json-toggle {
-  position:absolute; left:0; width:20px; height:1lh;
+  position:absolute; left:-26px; width:20px; height:1lh;
   font:inherit; padding:0; border:0;
   color:var(--muted); background:transparent;
 }
 .json-toggle::before { content:"▾"; }
 .json-toggle[aria-expanded=false]::before { content:"▸"; }
 .json-toggle:hover { color:var(--accent); background:var(--line); }
-.json-branch[hidden] + .json-ellipsis::before { content:" … "; color:var(--muted); }
+.json-tree, .json-node, .json-branch { display:block; white-space:normal; }
+.json-line, .json-end { display:block; white-space:pre-wrap; }
+.json-tree, .json-branch { position:relative; }
+.json-branch::before {
+  content:""; position:absolute; inset:0 auto 0 calc(var(--indent) + .5ch);
+  border-left:1px solid var(--line); pointer-events:none;
+}
+.json-active > .json-branch::before { border-color:var(--accent); }
+.json-active > :is(.json-line,.json-end) > .json-bracket,
+.json-line > .json-bracket:hover {
+  color:var(--accent); background:color-mix(in srgb,var(--accent) 18%,transparent);
+  border-radius:3px;
+}
+.collapsed > :is(.json-line,.json-end) { display:inline; }
+.collapsed > .json-end > .json-indent { display:none; }
+.collapsed > .json-end::before { content:" … "; color:var(--muted); }
+.json-path-button {
+  position:absolute; margin-left:6px; width:24px; height:1lh; padding:0;
+  font:inherit; border:0; color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 10%,transparent);
+}
+.collapsed > .json-line > .json-path-button { margin-left:5.5ch; }
+.json-path-button::before { content:"↗"; }
+.json-path-button:hover { background:var(--accent); color:light-dark(white,#10241e); }
+#pathMenu {
+  position:fixed; inset:auto; margin:0; padding:4px; border:1px solid var(--line);
+  border-radius:9px; box-shadow:0 6px 24px #0003; max-width:min(420px,80vw); max-height:45vh;
+  background:light-dark(white,#191e24); color:inherit;
+}
+#pathMenu button {
+  display:block; text-align:left; width:100%; padding:8px 12px; font-size:14px;
+  border:0; background:transparent; color:inherit; overflow-wrap:anywhere;
+}
+#pathMenu button:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--accent) 10%,transparent); }
+#pathMenu code { display:block; font-size:13px; color:var(--accent); white-space:pre-wrap; }
 ::highlight(json-hits) { background:#ffdf75; color:#241d00; }
 ::highlight(json-current) { background:#ff9038; color:#231202; }
