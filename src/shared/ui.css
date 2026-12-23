@@ -8,7 +8,35 @@
   color: light-dark(#182331, #edf2f7);
 }
 body { max-width: 720px; margin: auto; padding: 24px; }
-.popup { width: 290px; padding: 16px; }
+.popup { width: 308px; padding: 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.popup [hidden] { display: none; }
+.popup h1 { margin: 0; }
+.popup header { margin-bottom: 6px; }
+.popup label { white-space: nowrap; cursor: pointer; }
+.popup input[role=switch] {
+  appearance: none; width: 32px; height: 18px; border-radius: 12px;
+  background: var(--muted); padding: 2px; margin: 0; border: 0; cursor: pointer;
+}
+.popup input[role=switch]::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: light-dark(white,#191e24); }
+.popup input[role=switch]:checked { background: var(--accent); }
+.popup input[role=switch]:checked::before { transform: translateX(14px); }
+.popup input:disabled { opacity: .5; cursor: default; }
+.popup section { margin: 12px 0; padding-top: 10px; }
+.popup summary { cursor: pointer; font-size: 16px; font-weight: 600; }
+.popup #errors { float: right; color: light-dark(#c41d32,#ff707c); }
+.popup #empty { color: var(--accent); }
+.popup #navigation, .popup #reasons { margin-top: 8px; }
+.popup #reasons { color: var(--muted); }
+.popup #counts { display: grid; grid-template-columns: repeat(2,1fr); column-gap: 22px; }
+.popup [data-level]::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+.popup [data-level] b { margin-left: auto; }
+[data-level=fatal] { --dot: light-dark(#8615a7,#df94ff); }
+[data-level=error] { --dot: light-dark(#c41d32,#ff707c); }
+[data-level=warn] { --dot: light-dark(#a44c00,#ffb347); }
+[data-level=info] { --dot: light-dark(#00745e,#62ddc0); }
+[data-level=debug] { --dot: light-dark(#0063b1,#80caff); }
+[data-level=trace] { --dot: light-dark(#626875,#acb4c4); }
+[data-level=success] { --dot: light-dark(#14773a,#72e56d); }
 h1, h2, p { margin: 0 0 10px; }
 h1 { font-size: 22px; color: var(--accent); }
 h2 { font-size: 16px; }
@@ -27,7 +55,7 @@ button:hover { border-color: var(--accent); }
 button:disabled { cursor: default; opacity: .5; }
 .primary { background: var(--accent); color: light-dark(white,#10241e); border: none; }
 .popup button { flex: 1; font-size: 14px; }
-.popup-actions { display: grid; gap: 8px; }
+.popup-actions { display: grid; gap: 8px; margin-top: 12px; }
 #counts { font: 14px/1.8 monospace; }
 #custom .row { margin-bottom: 8px; }
 output { color: var(--accent); overflow-wrap: anywhere; }

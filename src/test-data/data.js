@@ -7,7 +7,7 @@ let report;
 let output = "";
 let page = 1;
 const types = {
-  luhn: {hint:"Используйте тестовый BIN. Проверяется только сумма Luhn, без обращения к банку."},
+  luhn: {hint:"Введите начальные цифры тестового номера. Последнюю цифру генератор рассчитает по алгоритму Луна."},
   uuid4: {version:4, hint:"Случайные UUID. Проверяются формат, версия и вариант UUID."},
   uuid7: {version:7, hint:"UUID с меткой времени. При проверке показывается время из UUID в UTC."}
 };
@@ -52,6 +52,11 @@ $("validate").onclick = () => switchMode(true);
 function updateLimit() {
   reset();
   const capacity = $("capacity");
+  const quantity = $("quantity");
+  if (quantity.readOnly) {
+    quantity.readOnly = false;
+    quantity.value = quantity.dataset.previous;
+  }
   if (type.version) {
     capacity.textContent = "До 10 000 UUID за раз.";
     capacity.className = "";
@@ -59,7 +64,15 @@ function updateLimit() {
   }
   try {
     const max = numberSpace($("bin").value.trim(), $("length").valueAsNumber);
-    capacity.textContent = `Максимум без повторов: ${fmt(max)}. Выгрузка частями до ${fmt(partSize)} строк.`;
+    if (max === 1n) {
+      quantity.dataset.previous = quantity.value;
+      quantity.value = "1";
+      quantity.readOnly = true;
+      capacity.textContent = "Возможен один номер: осталось вычислить контрольную цифру.";
+    } else {
+      const limit = Math.min(Number(max), Number.MAX_SAFE_INTEGER);
+      capacity.textContent = `Без повторов в одной партии: до ${fmt(limit)}. Выгрузка частями до ${fmt(partSize)} строк.`;
+    }
     capacity.className = "";
   } catch (error) {
     capacity.textContent = error.message;

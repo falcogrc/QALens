@@ -136,8 +136,14 @@ async function show() {
   if (choices.json === "jsonpath") choices.json = "json";
   source.value = item?.text || "";
   const detected = detectTool(source.value);
-  if (detected) $("hint").textContent = "Формат определён автоматически";
-  choose(detected?.tool || viewer?.tool || "json", detected?.mode, false);
+  const available = name => [...$("tools").children].some(button =>
+    !button.hidden && button.dataset.tool === name);
+  if (detected && available(detected.tool)) {
+    $("hint").textContent = "Формат определён автоматически";
+    choose(detected.tool, detected.mode, false);
+  } else {
+    choose(available(viewer?.tool) ? viewer.tool : "json", undefined, false);
+  }
   if (!source.value) (tool === "diff" ? $("expected") : source).focus();
 }
 show().catch(error => note.textContent = "Ошибка: " + error.message);

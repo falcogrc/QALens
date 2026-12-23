@@ -4,6 +4,55 @@
   let ranges = new WeakMap();
   const pending = new Set();
   const errors = new Set();
+  const tracked = new Set();
+  const reasons = {levels:0, exceptions:0, status:0, tests:0};
+  const probe = document.createRange();
+  function visible(text, offset) {
+    let el = text.parentElement;
+    if (!el || !text.isConnected || offset >= text.length) return false;
+    // Firefox can return a non-empty rectangle for text in a closed <details>.
+    for (let box = el.closest("details:not([open])"); box;
+         box = box.parentElement?.closest("details:not([open])")) {
+      if (!box.querySelector(":scope > summary")?.contains(text)) return false;
+    }
+    if (!el.checkVisibility({opacityProperty:true, visibilityProperty:true})) {
+      // display:contents has no box of its own.
+      if (getComputedStyle(el).display !== "contents" || getComputedStyle(el).visibility !== "visible") return false;
+      while (el && getComputedStyle(el).display === "contents") el = el.parentElement;
+      if (!el?.checkVisibility({opacityProperty:true})) return false;
+    }
+    probe.setStart(text, offset);
+    probe.setEnd(text, offset + 1);
+    const rect = probe.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+  function account(matches, active) {
+    if (matches.active === active) return;
+    matches.active = active;
+    const delta = active ? 1 : -1;
+    for (const {range, level, reason} of matches) {
+      if (level) counts[level] += delta;
+      if (!reason) continue;
+      reasons[reason] += delta;
+      if (active) errors.add(range);
+      else {
+        errors.delete(range);
+        if (current === range) {
+          highlights.get("current")?.delete(range);
+          current = null;
+        }
+      }
+    }
+  }
+  function refresh(root = document) {
+    for (const text of tracked) {
+      if (root !== document && !root.contains(text)) continue;
+      const matches = ranges.get(text);
+      account(matches, !pending.has(text) && visible(text, matches.offset));
+    }
+    updateIcon();
+    if (!current && anchor) restoreCurrent();
+  }
   let hasErrors = false;
   function updateIcon() {
     // Match the popup's top-frame statistics and send only state changes.
@@ -14,7 +63,7 @@
   window.addEventListener("pageshow", event => {
     if (event.persisted) {
       hasErrors = undefined;
-      updateIcon();
+      refresh();
     }
   });
   const counts = {};
@@ -25,7 +74,12 @@
   function highlightFor(color) {
     if (!highlights.has(color)) {
       const highlight = new Highlight();
-      highlight.priority = color.startsWith("custom") ? 2 : color.startsWith("id") ? 1 : 0;
+      // A URL stays one color even when it contains an IP, port, UUID or email.
+      if (color.startsWith("custom")) highlight.priority = 4;
+      else if (color === "url") highlight.priority = 3;
+      else if (color === "email") highlight.priority = 2;
+      else if (color.startsWith("id")) highlight.priority = 1;
+      else if (["ip","port","request","response"].includes(color)) highlight.priority = -1;
       CSS.highlights.set("log-highlighter-" + color, highlight);
       highlights.set(color, highlight);
     }
@@ -35,15 +89,8 @@
   function update(text) {
     const previous = ranges.get(text);
     if (previous) {
-      for (const {highlight, range, level} of previous) {
-        highlight.delete(range);
-        errors.delete(range);
-        if (level) counts[level]--;
-        if (current === range) {
-          highlights.get("current")?.delete(range);
-          current = null;
-        }
-      }
+      if (tracked.delete(text)) account(previous, false);
+      for (const {highlight, range} of previous) highlight.delete(range);
       ranges.delete(text);
     }
     const parent = text.parentElement;
@@ -52,30 +99,44 @@
     const data = text.data;
     const matches = [];
     const seen = new Set();
+    const phrases = [];
     for (const rule of rules) {
+      let phraseIndex = 0;
       for (const match of data.matchAll(rule.re)) {
         const value = match[rule.capture];
         if (!value) continue;
         const start = match.index + match[0].length - value.length;
+        // "Error", "FAILED" and "Request" inside a reason phrase belong to the status.
+        if (phrases.length && rule.group !== "status") {
+          while (phraseIndex < phrases.length && phrases[phraseIndex].endOffset <= start) phraseIndex++;
+          if (phraseIndex < phrases.length && phrases[phraseIndex].startOffset <= start) continue;
+        }
         if (rule.group === "ids" || rule.group === "status") {
           if (seen.has(start)) continue;
           seen.add(start);
         }
-        const color = typeof rule.color === "function" ? rule.color(value) : rule.color;
+        const color = typeof rule.color === "function" ? rule.color(value,match) : rule.color;
+        if (!color) continue;
         const highlight = highlightFor(color);
         const range = new StaticRange({
           startContainer: text, startOffset: start,
           endContainer: text, endOffset: start + value.length
         });
         highlight.add(range);
+        if (rule.group === "status" && value.length > 3) phrases.push(range);
         const level = rule.group === "levels" ? color : null;
-        if (level) counts[level]++;
-        if (level === "error" || level === "fatal" || rule.group === "exceptions" ||
-            (color === "error" && ["tests", "status"].includes(rule.group))) errors.add(range);
-        matches.push({highlight, range, level});
+        const reason = level === "error" || level === "fatal" || rule.group === "exceptions" ||
+            (color === "error" && ["tests", "status"].includes(rule.group)) ? rule.group : null;
+        if (level || reason) matches.offset ??= start;
+        matches.push({highlight, range, level, reason});
       }
     }
     if (matches.length) ranges.set(text, matches);
+    if (matches.offset !== undefined) {
+      tracked.add(text);
+      matches.active = false;
+      account(matches, visible(text, matches.offset));
+    }
   }
 
   function flush() {
@@ -103,8 +164,29 @@
       requestAnimationFrame(flush);
     }
   }
+  let dirtyRoot;
+  function invalidate(root) {
+    if (!tracked.size) return;
+    if (dirtyRoot) {
+      if (!dirtyRoot.contains(root)) dirtyRoot = document;
+      return;
+    }
+    dirtyRoot = root;
+    requestAnimationFrame(() => {
+      const target = dirtyRoot;
+      dirtyRoot = null;
+      if (enabled) refresh(target);
+    });
+  }
+  window.addEventListener("resize", () => invalidate(document));
+  document.addEventListener("transitionend", event => invalidate(event.target), true);
+  document.addEventListener("load", event => {
+    if (event.target.localName === "link") invalidate(document);
+  }, true);
   const observer = new MutationObserver(records => {
     for (const record of records) {
+      if (record.type === "attributes") invalidate(record.target);
+      if (record.target.nodeName === "STYLE") invalidate(document);
       if (record.type === "characterData") queue(record.target);
       for (const node of record.removedNodes) queue(node);
       for (const node of record.addedNodes) queue(node);
@@ -159,7 +241,7 @@
     // A redraw can restore the navigation position after the marker has faded.
     if (!markerTimer) return;
     const marker = highlightFor("current");
-    marker.priority = 3;
+    marker.priority = 5;
     marker.clear();
     marker.add(range);
   }
@@ -183,6 +265,7 @@
     });
     const n = sorted.length;
     let i = sorted.indexOf(current);
+    if (!step) return i + 1;
     if (i < 0 && step < 0) i = 0;
     for (let k = 0; k < n; k++) {
       i = (i + step + n) % n;
@@ -215,7 +298,8 @@
         event.isComposing || event.defaultPrevented) return;
     const target = event.composedPath()[0];
     if (target.isContentEditable || target.closest?.("input, textarea, select, [role=textbox], [role=combobox]")) return;
-    if (!event.altKey || !errors.size || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+    if (!event.altKey || !tracked.size || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+    refresh();
     if (navigate(event.key === "ArrowDown" ? 1 : -1)) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -223,8 +307,9 @@
   }, {capture:true});
   browser.runtime.onMessage.addListener(message => {
     if (message.type !== "stats") return;
-    const index = message.step && enabled ? navigate(message.step) : 0;
-    return Promise.resolve({host, enabled, counts, index, total: errors.size});
+    if (enabled) refresh();
+    const index = enabled && (message.step || current) ? navigate(message.step || 0) : 0;
+    return Promise.resolve({host, enabled, counts, reasons, index, total: errors.size});
   });
 
   async function configure() {
@@ -233,6 +318,8 @@
     pending.clear();
     ranges = new WeakMap();
     errors.clear();
+    tracked.clear();
+    for (const key of Object.keys(reasons)) reasons[key] = 0;
     clearCurrent();
     for (const highlight of highlights.values()) highlight.clear();
     for (const key of ["fatal","error","warn","info","debug","trace","success"]) counts[key] = 0;
@@ -245,7 +332,8 @@
         `::highlight(log-highlighter-custom${i}) { color: ${color}; }`).join("\n"));
       if (!document.adoptedStyleSheets.includes(customCSS)) document.adoptedStyleSheets.push(customCSS);
     }
-    observer.observe(document, {subtree:true, childList:true, characterData:true});
+    observer.observe(document, {subtree:true, childList:true, characterData:true,
+      attributeFilter:["hidden","open","class","style","aria-expanded","aria-hidden"]});
     queue(document);
     if (!scheduled) updateIcon();
   }

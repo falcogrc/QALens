@@ -4,14 +4,23 @@
 <title>QALens</title>
 <link rel="stylesheet" href="../shared/ui.css">
 <body class="popup">
-<header><h1>QALens</h1><label title="Общий переключатель для всех разрешённых сайтов"><input id="enabled" type="checkbox">Подсветка</label></header>
-<p id="host"></p>
-<div id="counts"></div>
-<section>
-  <h2 id="errors">Ошибки</h2>
-  <div class="row"><button id="prev" disabled>↑ Назад</button><button id="next" disabled>↓ Вперёд</button></div>
-  <small>Alt + ↑ / ↓ · ERROR, FATAL, исключения, HTTP 5xx и проваленные тесты</small>
-</section>
+<header><h1>QALens</h1><label title="Общий переключатель для всех разрешённых сайтов">Подсветка<input id="enabled" type="checkbox" role="switch" disabled></label></header>
+<div class="row"><small id="host"></small><label id="siteLabel" hidden title="Для этого домена и его поддоменов">На сайте<input id="site" type="checkbox" role="switch"></label></div>
+<small id="notice"></small>
+<main hidden>
+  <section>
+    <details>
+      <summary>Ошибки <b id="errors"></b></summary>
+      <div id="reasons"></div>
+    </details>
+    <strong id="empty" hidden>Ошибок нет</strong>
+    <div class="row" id="navigation">
+      <button id="prev" title="Alt + ↑ · Option + ↑" disabled>↑ Предыдущая</button>
+      <button id="next" title="Alt + ↓ · Option + ↓" disabled>↓ Следующая</button>
+    </div>
+  </section>
+  <section><h2>Уровни логов</h2><div id="counts"></div></section>
+</main>
 <nav class="popup-actions">
   <button id="tools">Инструменты</button>
   <button id="data">Тестовые данные</button>

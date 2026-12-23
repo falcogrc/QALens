@@ -19,29 +19,31 @@ function validateNumber(input) {
 }
 
 function numberSpace(bin, length) {
-  if (!/^(?:\d{6}|\d{8})$/.test(bin)) throw Error("Укажите BIN из 6 или 8 цифр.");
   if (!Number.isInteger(length) || length < 12 || length > 19)
     throw Error("Длина номера должна быть от 12 до 19 цифр.");
-  return 10 ** (length - bin.length - 1);
+  if (!/^\d+$/.test(bin) || bin.length >= length)
+    throw Error(`Введите от 1 до ${length - 1} цифр префикса. Последняя цифра номера — контрольная.`);
+  return 10n ** BigInt(length - bin.length - 1);
 }
 
 function createBatch(bin, length, count) {
   const capacity = numberSpace(bin, length);
-  if (!Number.isSafeInteger(count) || count < 1 || count > capacity)
-    throw Error(`Укажите от 1 до ${capacity.toLocaleString("ru-RU")} уникальных номеров.`);
+  const limit = Math.min(Number(capacity), Number.MAX_SAFE_INTEGER);
+  if (!Number.isSafeInteger(count) || count < 1 || count > limit)
+    throw Error(`Допустимое количество: от 1 до ${limit.toLocaleString("ru-RU")}.`);
   const width = length - bin.length - 1;
   // A stride coprime to 10 visits every suffix once before repeating.
-  const start = Math.floor(Math.random() * capacity);
-  let stride = Math.floor(Math.random() * capacity);
-  while (stride % 2 === 0 || stride % 5 === 0) stride++;
+  const randomSuffix = () => BigInt(Math.floor(Math.random() * Number(capacity)));
+  const start = randomSuffix();
+  let stride = randomSuffix();
+  while (stride % 2n === 0n || stride % 5n === 0n) stride++;
   return {
     count,
     slice(offset, size) {
-      // Only the random-access multiplication may exceed Number.MAX_SAFE_INTEGER.
-      let suffix = Number((BigInt(start) + BigInt(offset) * BigInt(stride)) % BigInt(capacity));
+      let suffix = (start + BigInt(offset) * stride) % capacity;
       const lines = [];
       for (let i = offset; i < Math.min(offset + size, count); i++) {
-        const body = bin + String(suffix).padStart(width, "0");
+        const body = width ? bin + String(suffix).padStart(width, "0") : bin;
         lines.push(body + checkDigit(body));
         suffix = (suffix + stride) % capacity;
       }

@@ -88,7 +88,7 @@ DEBUG [debug]
 TRACE trace
 SUCCESS success`],
      ["Сверху вниз: 3, 3, 2, 2, 2, 2, 2. Считаются оба регистра.",
-      "Навигация видит 18 совпадений: 6 уровней, 2 статуса, 8 исключений и 2 результата тестов."]],
+      "Навигация видит 22 совпадения: 6 уровней, 5 статусов, 9 исключений и 2 результата тестов."]],
     ["Запросы и время",
      "Методы, коды в контексте и длительности выделяются независимо.",
      [`GET /api/v1/users HTTP/1.1 200
@@ -99,6 +99,26 @@ HEAD /health 502 Bad Gateway   OPTIONS /cors HTTP/1.1 100
      ["Видны разные цвета для 1xx–5xx. Метод удаления красный, в SQL ниже — фиолетовый."],[
        "125ms   999ms   1000ms   4999ms   5000ms   5.3s   1,5 sec   250µs   900us"
      ],["До секунды — зелёный, от секунды — оранжевый, от пяти секунд — красный."]],
+    ["HTTP-статусы", "Проверьте цвет всей фразы и переходы по ошибкам.",
+     [`103 Early Hints   202 Accepted   308 Permanent Redirect
+400 Bad Request   409 Conflict   412 PRECONDITION FAILED
+422 Unprocessable Content   422 Unprocessable Entity   499 Client Closed Request
+HTTP/1.1 500 Internal Server Error   507 Insufficient Storage   522 Connection Timed Out
+amount=500   userId=404   balance=200   500 OK`],
+     ["В последней строке нет подсветки. Каждый статус 5xx даёт один переход, остальные — ни одного."]],
+    ["Адреса, запросы и ответы", "Обе группы можно отключить независимо в настройках.",
+     [`REQUEST https://10.12.45.67:8080/api/v1/users?id=123
+requestHeaders: contact=user.name+test@example.com
+requestBody: {"ip":"192.168.1.1","port":5432}
+RESPONSE http://localhost:9090/payment
+responseHeaders: 10.12.45.67:8080   localhost:9090   [::1]:443
+responseBody: port=8080   port: 443
+[http://localhost:9200/_bulk][Manticore::SocketException]
+[http://[::1]:8080/api?ids[]=1&ids[]=2][RESPONSE]
+12:44:22.314   999.1.2.3   port=65536   8080`],
+     ["Ссылки одноцветные. Вне ссылок почта, адрес и порт различаются. Последняя строка без подсветки.",
+      "В соседних блоках SocketException красный, RESPONSE мятный. Внешние скобки не выделены.",
+      "Запросы янтарные, ответы мятные. Отключение каждой группы снимает только её подсветку."]],
     ["Пайплайн и исключения", "",
      [`RUNNING   PASSED   PASSED WITH WARNINGS   FAILED   FAILURE   SKIPPED   XFAIL   FLAKY
 NullPointerException   ConnectionRefusedError   Traceback   Caused by:
@@ -171,15 +191,16 @@ traceId=550e8400-e29b-41d4-a716-446655440000`],
     ["URL", "Используйте Decode и обратное преобразование через «↑ Во ввод».",
      ["%D0%AF%20%2F%2B","%ZZ"],
      ["Результат — «Я /+». Encode возвращает исходную строку. Некорректный код вызывает ошибку."]],
-    ["Timestamp", "Сравните секунды и миллисекунды.",
+    /* ["Timestamp", "Сравните секунды и миллисекунды.",
      ["1700000000","1700000000000"],
-     ["Оба значения дают 2023-11-14T22:13:20.000Z и время в локальном часовом поясе."]]
+     ["Оба значения дают 2023-11-14T22:13:20.000Z и время в локальном часовом поясе."]] */
   ],
   "Тестовые данные": [
     ["Номер карты (Luhn)", "Иконка QALens → «Тестовые данные» → «Валидация». Только тестовые значения.",
      ["4242 4242 4242 4242\n7992-7398-713\n79927398714\nabc"],
      ["Два корректных номера, одна ошибка суммы и одна ошибка формата.",
       "Генерация: BIN 424242, длина 16, количество 10. Скопируйте и проверьте все десять номеров.",
+      "При длине 16 и префиксе 424242424242424 доступен один номер 4242424242424242. Замените префикс на 0: количество восстановится, номера начнутся с нуля.",
       "BIN 00000000, длина 12, количество 1001: лимит 1000. При BIN 424242 и длине 16 запросите 100001: две части TXT."]],
     ["UUID v4 и v7", "Проверьте один и тот же список в обоих режимах.",
      ["550e8400-e29b-41d4-a716-446655440000\n017f22e2-79b0-7cc3-98c4-dc0c0c07398f\n017f22e2-79b0-7cc3-08c4-dc0c0c07398f\nbad-uuid"],
@@ -291,7 +312,12 @@ function live(section) {
   }
   controls.append(button("+ Ошибка", () => add("ERROR")), edit, remove,
     button("Перерисовать", () => stream.replaceChildren(...rows.map(draw))),toggle,button("Сначала",restart));
-  section.append(controls,counts,stream,editor);
+  const hiddenCase = element("details");
+  hiddenCase.append(element("summary","Проверка скрытой ошибки: раскройте и закройте блок"),
+    element("pre","ERROR — при раскрытии блока к расчёту выше добавляется одна ошибка."));
+  const hiddenText = element("span","sfn error: no target");
+  hiddenText.style.display = "none";
+  section.append(controls,counts,stream,editor,hiddenCase,hiddenText);
   restart();
 }
 
